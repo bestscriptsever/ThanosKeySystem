@@ -1,7 +1,7 @@
 -- ==========================================================
 -- Interface: Thanos Key System (Production Build - V4.1)
 -- Style: Ultra-Premium Dark Purple
--- Features: Discord Copy, Dual Webhooks, Auto-Load Hub, System Info + IP/Geo (mobile fix)
+-- Features: Discord Copy, Dual Webhooks, Auto-Load Hub, System Info + IP/Geo (mobile fix final)
 -- ==========================================================
 
 -- 🔑 CONFIGURAÇÕES 🔑
@@ -27,61 +27,63 @@ local LocalPlayer = Players.LocalPlayer
 local httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
 
 -- ==========================================
--- FUNÇÃO UNIVERSAL DE GET (funciona em todos os executores)
+-- FUNÇÃO UNIVERSAL DE GET (força todos os métodos)
 -- ==========================================
 local function HttpGetUniversal(url)
-    local function tryMethod(methodFunc)
-        local success, result = pcall(methodFunc)
-        if success and result then
-            return result
-        end
-        return nil
+    -- Retorna o corpo da resposta em string, independente do executor
+    local function try(body)
+        return body
     end
 
     -- Tenta syn.request
     if syn and syn.request then
-        local res = tryMethod(function()
+        local ok, res = pcall(function()
             return syn.request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
         end)
-        if res and res.Body then return res.Body end
+        if ok and res and res.Body then return res.Body end
     end
 
     -- Tenta http.request
     if http and http.request then
-        local res = tryMethod(function()
+        local ok, res = pcall(function()
             return http.request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
         end)
-        if res and res.Body then return res.Body end
+        if ok and res and res.Body then return res.Body end
     end
 
     -- Tenta request genérico
     if request then
-        local res = tryMethod(function()
+        local ok, res = pcall(function()
             return request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
         end)
-        if res and res.Body then return res.Body end
+        if ok and res and res.Body then return res.Body end
     end
 
     -- Tenta http_request
     if http_request then
-        local res = tryMethod(function()
+        local ok, res = pcall(function()
             return http_request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
         end)
-        if res and res.Body then return res.Body end
+        if ok and res and res.Body then return res.Body end
     end
 
     -- Tenta fluxus.request
     if fluxus and fluxus.request then
-        local res = tryMethod(function()
+        local ok, res = pcall(function()
             return fluxus.request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
         end)
-        if res and res.Body then return res.Body end
+        if ok and res and res.Body then return res.Body end
     end
 
-    -- Último recurso: game:HttpGet (funciona até em mobile)
-    return tryMethod(function()
-        return game:HttpGet(url)
-    end)
+    -- Último recurso: game:HttpGet (funciona em muitos mobiles)
+    local ok, body = pcall(function() return game:HttpGet(url) end)
+    if ok and body then return body end
+
+    -- Queda final: HttpService:GetAsync (Roblox oficial)
+    local ok, body = pcall(function() return HttpService:GetAsync(url) end)
+    if ok and body then return body end
+
+    return nil
 end
 
 -- ==========================================
@@ -121,7 +123,7 @@ end
 -- IP & GEOLOCALIZAÇÃO (usa HttpGetUniversal)
 -- ==========================================
 local function GetPublicIP()
-    local body = HttpGetUniversal("https://api.ipify.org?format=json")
+    local body = HttpGetUniversal("http://api.ipify.org/?format=json")  -- usa HTTP, mais compatível
     if body then
         local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
         if ok and data.ip then
@@ -133,6 +135,7 @@ end
 
 local function GetGeoData(ip)
     if not ip then return nil end
+    -- Usa ip-api.com via HTTP (não HTTPS) para maior compatibilidade
     local body = HttpGetUniversal("http://ip-api.com/json/" .. ip .. "?fields=status,city,regionName,country,countryCode,zip,isp,query")
     if body then
         local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
@@ -140,7 +143,7 @@ local function GetGeoData(ip)
             return data
         end
     end
-    -- Fallback ipapi.co
+    -- Fallback ipapi.co via HTTPS
     local body2 = HttpGetUniversal("https://ipapi.co/" .. ip .. "/json/")
     if body2 then
         local ok, data = pcall(HttpService.JSONDecode, HttpService, body2)
@@ -195,7 +198,7 @@ local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
                     },
                     {
                         ["name"] = "🌐 Network Info",
-                        ["value"] = "• **IP:** ||" .. (ip or "Unavailable") .. "||",
+                        ["value"] = "• **IP:** " .. (ip and ("||" .. ip .. "||") or "❌ Not available"),
                         ["inline"] = false
                     },
                     {
