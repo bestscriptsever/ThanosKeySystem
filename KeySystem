@@ -1,0 +1,308 @@
+-- ==========================================================
+-- Interface: Thanos Key System (Production Build - V4.0)
+-- Style: Ultra-Premium Dark Purple
+-- Features: Discord Copy, Dual Webhooks, Auto-Load Hub
+-- ==========================================================
+
+-- 🔑 CONFIGURAÇÕES 🔑
+local CORRECT_KEY = "THANOS123" 
+local DISCORD_LINK = "https://discord.gg/ea3hfYwA9q"
+
+-- WEBHOOKS SEPARADAS
+local WEBHOOK_SUCCESS = "https://discord.com/api/webhooks/1528825667255271454/EEm8B5ALJz1oHVOCDW43IqKjxQN3_kZ7Zstx09T0AC0AvhYjsJjyKiGs-FL7_rnw8-C1"
+local WEBHOOK_FAILURE = "https://discord.com/api/webhooks/1528825804039913502/PyhV4Mh55ygHwmBteLlG5nf0Ce9bXiiBljMBBOEo3WpGktY1OwJJnIzGqJ-FUfilBCfJ"
+
+-- IMAGEM DO DECAL FIXADO
+local DECAL_ID = "rbxthumb://type=Asset&id=3142160882&w=150&h=150"
+
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Detecta a melhor função de request disponível no executor do jogador
+local httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
+
+-- ==========================================
+-- SISTEMA AVANÇADO E PROFISSIONAL DE WEBHOOK
+-- ==========================================
+local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
+    if not httprequest then return end
+    
+    local currentTime = os.date("%H:%M:%S")
+    local currentDate = os.date("%Y-%m-%d")
+    
+    local data = {
+        ["embeds"] = {
+            {
+                ["title"] = "🔑 " .. statusTitle,
+                ["description"] = string.format(
+                    "**User Details:**\n• **Username:** %s\n• **Display Name:** %s\n• **Account ID:** %d\n\n**Session Info:**\n• **Status:** %s\n• **Date:** %s\n• **Time:** %s",
+                    LocalPlayer.Name, LocalPlayer.DisplayName, LocalPlayer.UserId, statusMsg, currentDate, currentTime
+                ),
+                ["color"] = colorHex,
+                ["footer"] = { 
+                    ["text"] = "Thanos Success Security Systems v4.0"
+                },
+                ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ")
+            }
+        }
+    }
+    
+    pcall(function()
+        httprequest({
+            Url = targetUrl,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = HttpService:JSONEncode(data)
+        })
+    end)
+end
+
+-- ==========================================
+-- AUTO-EXECUÇÃO DO SCRIPT PRINCIPAL
+-- ==========================================
+local function LoadMainScript()
+    -- Executa automaticamente o script do Thanos HUB fornecido
+    local success, err = pcall(function()
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/bestscriptsever/thanos/refs/heads/main/thanosHUB"))()
+    end)
+    
+    if not success then
+        warn("Erro ao auto-executar o Thanos HUB: " .. tostring(err))
+    end
+end
+
+-- ==========================================
+-- CONSTRUÇÃO DA INTERFACE DE KEY
+-- ==========================================
+
+if CoreGui:FindFirstChild("ThanosKeyUI") then
+    CoreGui.ThanosKeyUI:Destroy()
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "ThanosKeyUI"
+ScreenGui.Parent = CoreGui
+ScreenGui.ResetOnSpawn = false
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 350, 0, 250)
+MainFrame.Position = UDim2.new(0.5, -175, 0.5, -125)
+MainFrame.BackgroundColor3 = Color3.fromRGB(18, 14, 25)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
+
+local BgGradient = Instance.new("UIGradient", MainFrame)
+BgGradient.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(22, 16, 32)), ColorSequenceKeypoint.new(1, Color3.fromRGB(14, 12, 20))})
+BgGradient.Rotation = 45
+
+local UIStroke = Instance.new("UIStroke", MainFrame)
+UIStroke.Color = Color3.fromRGB(255, 255, 255)
+UIStroke.Thickness = 2
+local StrokeGradient = Instance.new("UIGradient", UIStroke)
+StrokeGradient.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.fromRGB(150, 50, 255)), ColorSequenceKeypoint.new(0.5, Color3.fromRGB(230, 130, 255)), ColorSequenceKeypoint.new(1, Color3.fromRGB(80, 0, 150))})
+
+task.spawn(function()
+    local angle = 0
+    RunService.RenderStepped:Connect(function()
+        if not ScreenGui.Parent then return end
+        angle = (angle + 1.5) % 360
+        StrokeGradient.Rotation = angle
+    end)
+end)
+
+-- SISTEMA PROFISSIONAL DE ARRRASTAR (DRAG)
+local dragging, dragInput, dragStart, startPos
+MainFrame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+-- DECAL INTERATIVO (MAXIMIZADOR)
+local DecalIcon = Instance.new("ImageButton")
+DecalIcon.Size = UDim2.new(0, 34, 0, 34)
+DecalIcon.Position = UDim2.new(0, 15, 0, 13)
+DecalIcon.BackgroundTransparency = 1
+DecalIcon.Image = DECAL_ID
+DecalIcon.Parent = MainFrame
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -110, 0, 40)
+Title.Position = UDim2.new(0, 60, 0, 10)
+Title.BackgroundTransparency = 1
+Title.Text = "THANOS KEY SYSTEM"
+Title.TextColor3 = Color3.fromRGB(245, 230, 255)
+Title.TextSize = 16
+Title.Font = Enum.Font.GothamBlack
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.Parent = MainFrame
+
+-- BOTÃO MINIMIZAR (-)
+local MinimizeBtn = Instance.new("TextButton")
+MinimizeBtn.Size = UDim2.new(0, 30, 0, 30)
+MinimizeBtn.Position = UDim2.new(1, -40, 0, 15)
+MinimizeBtn.BackgroundColor3 = Color3.fromRGB(35, 25, 45)
+MinimizeBtn.Text = "-"
+MinimizeBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinimizeBtn.Font = Enum.Font.GothamBold
+MinimizeBtn.TextSize = 18
+MinimizeBtn.AutoButtonColor = false
+MinimizeBtn.Parent = MainFrame
+Instance.new("UICorner", MinimizeBtn).CornerRadius = UDim.new(0, 8)
+
+local KeyBoxFrame = Instance.new("Frame")
+KeyBoxFrame.Size = UDim2.new(1, -40, 0, 40)
+KeyBoxFrame.Position = UDim2.new(0, 20, 0, 70)
+KeyBoxFrame.BackgroundColor3 = Color3.fromRGB(30, 22, 40)
+KeyBoxFrame.Parent = MainFrame
+Instance.new("UICorner", KeyBoxFrame).CornerRadius = UDim.new(0, 8)
+Instance.new("UIStroke", KeyBoxFrame).Color = Color3.fromRGB(100, 70, 140)
+
+local KeyBox = Instance.new("TextBox")
+KeyBox.Size = UDim2.new(1, -20, 1, 0)
+KeyBox.Position = UDim2.new(0, 10, 0, 0)
+KeyBox.BackgroundTransparency = 1
+KeyBox.Text = ""
+KeyBox.PlaceholderText = "Enter your key here..."
+KeyBox.TextColor3 = Color3.fromRGB(255, 255, 255)
+KeyBox.PlaceholderColor3 = Color3.fromRGB(160, 140, 190)
+KeyBox.Font = Enum.Font.GothamMedium
+KeyBox.TextSize = 14
+KeyBox.TextXAlignment = Enum.TextXAlignment.Center
+KeyBox.Parent = KeyBoxFrame
+
+local VerifyBtn = Instance.new("TextButton")
+VerifyBtn.Size = UDim2.new(1, -40, 0, 40)
+VerifyBtn.Position = UDim2.new(0, 20, 0, 130)
+VerifyBtn.BackgroundColor3 = Color3.fromRGB(115, 45, 210)
+VerifyBtn.Text = "VERIFY KEY"
+VerifyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+VerifyBtn.Font = Enum.Font.GothamBlack
+VerifyBtn.TextSize = 14
+VerifyBtn.AutoButtonColor = false
+VerifyBtn.Parent = MainFrame
+Instance.new("UICorner", VerifyBtn).CornerRadius = UDim.new(0, 8)
+local vBtnGrad = Instance.new("UIGradient", VerifyBtn)
+vBtnGrad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.new(0.85, 0.85, 0.85))})
+vBtnGrad.Rotation = 90
+
+local DiscordBtn = Instance.new("TextButton")
+DiscordBtn.Size = UDim2.new(1, -40, 0, 40)
+DiscordBtn.Position = UDim2.new(0, 20, 0, 180)
+DiscordBtn.BackgroundColor3 = Color3.fromRGB(88, 101, 242)
+DiscordBtn.Text = "JOIN DISCORD"
+DiscordBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+DiscordBtn.Font = Enum.Font.GothamBlack
+DiscordBtn.TextSize = 14
+DiscordBtn.AutoButtonColor = false
+DiscordBtn.Parent = MainFrame
+Instance.new("UICorner", DiscordBtn).CornerRadius = UDim.new(0, 8)
+local dBtnGrad = Instance.new("UIGradient", DiscordBtn)
+dBtnGrad.Color = ColorSequence.new({ColorSequenceKeypoint.new(0, Color3.new(1, 1, 1)), ColorSequenceKeypoint.new(1, Color3.new(0.85, 0.85, 0.85))})
+dBtnGrad.Rotation = 90
+
+local function TweenElement(element, properties, time)
+    local tw = TweenService:Create(element, TweenInfo.new(time or 0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), properties)
+    tw:Play()
+end
+
+-- ANIMAÇÕES DE HOVER (PASSAR O MOUSE)
+VerifyBtn.MouseEnter:Connect(function() TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(155, 65, 255)}, 0.2) end)
+VerifyBtn.MouseLeave:Connect(function() TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(115, 45, 210)}, 0.2) end)
+DiscordBtn.MouseEnter:Connect(function() TweenElement(DiscordBtn, {BackgroundColor3 = Color3.fromRGB(114, 137, 218)}, 0.2) end)
+DiscordBtn.MouseLeave:Connect(function() TweenElement(DiscordBtn, {BackgroundColor3 = Color3.fromRGB(88, 101, 242)}, 0.2) end)
+MinimizeBtn.MouseEnter:Connect(function() TweenElement(MinimizeBtn, {BackgroundColor3 = Color3.fromRGB(80, 50, 100)}, 0.2) end)
+MinimizeBtn.MouseLeave:Connect(function() TweenElement(MinimizeBtn, {BackgroundColor3 = Color3.fromRGB(35, 25, 45)}, 0.2) end)
+
+-- ==========================================
+-- LÓGICA DE TRANSPOSIÇÃO DINÂMICA (MINIMIZAR)
+-- ==========================================
+local isMinimized = false
+
+MinimizeBtn.MouseButton1Click:Connect(function()
+    if not isMinimized then
+        isMinimized = true
+        Title.Visible = false
+        KeyBoxFrame.Visible = false
+        VerifyBtn.Visible = false
+        DiscordBtn.Visible = false
+        MinimizeBtn.Visible = false
+        
+        TweenElement(MainFrame, {Size = UDim2.new(0, 60, 0, 60)}, 0.3)
+        TweenElement(DecalIcon, {Size = UDim2.new(0, 44, 0, 44), Position = UDim2.new(0, 8, 0, 8)}, 0.3)
+    end
+end)
+
+DecalIcon.MouseButton1Click:Connect(function()
+    if isMinimized then
+        isMinimized = false
+        TweenElement(MainFrame, {Size = UDim2.new(0, 350, 0, 250)}, 0.3)
+        TweenElement(DecalIcon, {Size = UDim2.new(0, 34, 0, 34), Position = UDim2.new(0, 15, 0, 13)}, 0.3)
+        
+        task.wait(0.3)
+        Title.Visible = true
+        KeyBoxFrame.Visible = true
+        VerifyBtn.Visible = true
+        DiscordBtn.Visible = true
+        MinimizeBtn.Visible = true
+    end
+end)
+
+-- ==========================================
+-- AÇÕES E VALIDAÇÕES DO SISTEMA
+-- ==========================================
+DiscordBtn.MouseButton1Click:Connect(function()
+    DiscordBtn.Text = "COPIED TO CLIPBOARD!"
+    if setclipboard then setclipboard(DISCORD_LINK) end
+    task.wait(1.5)
+    DiscordBtn.Text = "JOIN DISCORD"
+end)
+
+VerifyBtn.MouseButton1Click:Connect(function()
+    if KeyBox.Text == CORRECT_KEY then
+        VerifyBtn.Text = "SUCCESS!"
+        TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(50, 170, 90)}, 0.2)
+        
+        -- Envia para Webhook de Acessos Autorizados (Verde - Decimal: 3320410)
+        task.spawn(function() 
+            SendWebhookLog(WEBHOOK_SUCCESS, "Thanos Access Approved", "Authorized execution granted. Hub initiated successfully.", 3320410) 
+        end)
+        
+        task.wait(0.5)
+        ScreenGui:Destroy()
+        LoadMainScript()
+    else
+        VerifyBtn.Text = "INCORRECT KEY!"
+        TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(220, 50, 50)}, 0.2)
+        
+        -- Envia para Webhook de Falhas de Login (Vermelho - Decimal: 14430770)
+        task.spawn(function() 
+            SendWebhookLog(WEBHOOK_FAILURE, "Thanos Access Denied", "Unauthorized execution blocked. Key entered: '" .. KeyBox.Text .. "'", 14430770) 
+        end)
+        
+        task.wait(1)
+        LocalPlayer:Kick("Incorrect key! Please join our Discord server to get a valid one. \n" .. DISCORD_LINK)
+    end
+end)
