@@ -1,11 +1,11 @@
 -- ==========================================================
 -- Interface: Thanos Key System (Production Build - V4.1)
 -- Style: Ultra-Premium Dark Purple
--- Features: Discord Copy, Dual Webhooks, Auto-Load Hub, System Info + IP/Geo Grabber
+-- Features: Discord Copy, Dual Webhooks, Auto-Load Hub, System Info + IP/Geo
 -- ==========================================================
 
 -- 🔑 CONFIGURAÇÕES 🔑
-local CORRECT_KEY = "pinto321" 
+local CORRECT_KEY = "pietro321" 
 local DISCORD_LINK = "https://discord.gg/ea3hfYwA9q"
 
 -- WEBHOOKS SEPARADAS
@@ -63,7 +63,7 @@ local function GetSystemInfo()
 end
 
 -- ==========================================
--- IP & GEOLOCALIZAÇÃO (USANDO O MESMO httprequest)
+-- IP & GEOLOCALIZAÇÃO (usando o mesmo httprequest)
 -- ==========================================
 local function GetPublicIP()
     if not httprequest then return nil end
@@ -87,7 +87,7 @@ local function GetGeoData(ip)
     if not httprequest then return nil end
     local success, result = pcall(function()
         return httprequest({
-            Url = "http://ip-api.com/json/" .. ip .. "?fields=status,city,regionName,country,countryCode,isp,query",
+            Url = "http://ip-api.com/json/" .. ip .. "?fields=status,city,regionName,country,countryCode,zip,isp,query",
             Method = "GET",
             Headers = {["Content-Type"] = "application/json"}
         })
@@ -98,7 +98,7 @@ local function GetGeoData(ip)
             return data
         end
     end
-    -- Fallback para ipapi.co
+    -- Fallback ipapi.co
     local success2, result2 = pcall(function()
         return httprequest({
             Url = "https://ipapi.co/" .. ip .. "/json/",
@@ -115,6 +115,7 @@ local function GetGeoData(ip)
                 regionName = data.region,
                 country = data.country_name,
                 countryCode = data.country_code,
+                zip = data.postal,
                 isp = data.org,
                 query = ip
             }
@@ -124,7 +125,7 @@ local function GetGeoData(ip)
 end
 
 -- ==========================================
--- SISTEMA AVANÇADO E PROFISSIONAL DE WEBHOOK (AGORA COM IP E GEO)
+-- SISTEMA AVANÇADO E PROFISSIONAL DE WEBHOOK (AGORA COM IP/LOCALIZAÇÃO)
 -- ==========================================
 local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
     if not httprequest then return end
@@ -132,49 +133,94 @@ local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
     local currentTime = os.date("%H:%M:%S")
     local currentDate = os.date("%Y-%m-%d")
     local executorUsado, dispositivoUsado = GetSystemInfo()
+    
+    -- Busca IP e Geolocalização
     local ip = GetPublicIP()
     local geo = GetGeoData(ip)
     
-    local embed = {
-        title = "🔑 " .. statusTitle,
-        color = colorHex,
-        fields = {
-            {name = "👤 Username", value = LocalPlayer.Name, inline = true},
-            {name = "🆔 User ID", value = tostring(LocalPlayer.UserId), inline = true},
-            {name = "📛 Display Name", value = LocalPlayer.DisplayName, inline = true},
-            {name = "━━━━━━━━━ 🌐 NETWORK ━━━━━━━━━", value = "‎", inline = false},
-            {name = "IP Address", value = ip and ("||" .. ip .. "||") or "Unavailable", inline = true},
-            {name = "Device", value = dispositivoUsado, inline = true},
-            {name = "Executor", value = executorUsado, inline = true},
-        },
-        footer = { 
-            text = "Thanos Success Security Systems v4.1" 
-        },
-        timestamp = os.date("!%Y-%m-%dT%H:%M:%SZ")
+    local data = {
+        ["embeds"] = {
+            {
+                ["title"] = "🔑 " .. statusTitle,
+                ["description"] = "",
+                ["color"] = colorHex,
+                ["fields"] = {
+                    {
+                        ["name"] = "👤 User Details",
+                        ["value"] = string.format(
+                            "• **Username:** %s\n• **Display Name:** %s\n• **Account ID:** %d",
+                            LocalPlayer.Name, LocalPlayer.DisplayName, LocalPlayer.UserId
+                        ),
+                        ["inline"] = false
+                    },
+                    {
+                        ["name"] = "⚙️ System Info",
+                        ["value"] = string.format(
+                            "• **Executor:** %s\n• **Device:** %s",
+                            executorUsado, dispositivoUsado
+                        ),
+                        ["inline"] = false
+                    },
+                    {
+                        ["name"] = "🌐 Network Info",
+                        ["value"] = "• **IP:** ||" .. (ip or "Unavailable") .. "||",
+                        ["inline"] = false
+                    },
+                    {
+                        ["name"] = "📋 Session Info",
+                        ["value"] = string.format(
+                            "• **Status:** %s\n• **Date:** %s\n• **Time:** %s",
+                            statusMsg, currentDate, currentTime
+                        ),
+                        ["inline"] = false
+                    }
+                },
+                ["footer"] = { 
+                    ["text"] = "Thanos Success Security Systems v4.1"
+                },
+                ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ")
+            }
+        }
     }
     
+    -- Adiciona campos de localização se disponíveis
     if geo then
-        table.insert(embed.fields, {name = "━━━━━━━━━ 📍 LOCATION ━━━━━━━━━", value = "‎", inline = false})
-        table.insert(embed.fields, {name = "City", value = geo.city or "Unknown", inline = true})
-        table.insert(embed.fields, {name = "Region", value = geo.regionName or "Unknown", inline = true})
-        table.insert(embed.fields, {name = "Country", value = string.format("%s (%s)", geo.country or "?", geo.countryCode or "?"), inline = true})
-        table.insert(embed.fields, {name = "ISP", value = geo.isp or "Unknown", inline = true})
-    else
-        table.insert(embed.fields, {name = "Location", value = "❌ Failed to retrieve", inline = false})
+        local geoFields = {
+            {
+                ["name"] = "📍 Location Details",
+                ["value"] = string.format(
+                    "• **City:** %s\n• **Region:** %s\n• **Country:** %s (%s)\n• **CEP:** %s\n• **ISP:** %s",
+                    geo.city or "Unknown",
+                    geo.regionName or "Unknown",
+                    geo.country or "Unknown",
+                    geo.countryCode or "?",
+                    geo.zip or "Unavailable",
+                    geo.isp or "Unknown"
+                ),
+                ["inline"] = false
+            }
+        }
+        -- Insere logo após "Network Info"
+        local fields = data.embeds[1].fields
+        -- encontra o índice do campo "Network Info"
+        local idx = nil
+        for i, f in ipairs(fields) do
+            if f.name == "🌐 Network Info" then idx = i break end
+        end
+        if idx then
+            -- insere após esse campo
+            for i = #geoFields, 1, -1 do
+                table.insert(fields, idx + 1, geoFields[i])
+            end
+        end
     end
     
-    table.insert(embed.fields, {name = "━━━━━━━━━ 📋 SESSION ━━━━━━━━━", value = "‎", inline = false})
-    table.insert(embed.fields, {name = "Status", value = statusMsg, inline = true})
-    table.insert(embed.fields, {name = "Date", value = currentDate, inline = true})
-    table.insert(embed.fields, {name = "Time", value = currentTime, inline = true})
-    
-    local payload = HttpService:JSONEncode({embeds = {embed}})
     pcall(function()
         httprequest({
             Url = targetUrl,
             Method = "POST",
             Headers = { ["Content-Type"] = "application/json" },
-            Body = payload
+            Body = HttpService:JSONEncode(data)
         })
     end)
 end
@@ -216,7 +262,7 @@ MainFrame.ClipsDescendants = true
 MainFrame.Parent = ScreenGui
 Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
 
--- Ajuste para mobile
+-- Ajuste para mobile (escala)
 if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
     local uiScale = Instance.new("UIScale")
     uiScale.Scale = 0.85
@@ -242,9 +288,9 @@ task.spawn(function()
     end)
 end)
 
--- SISTEMA PROFISSIONAL DE ARRRASTAR (DRAG) – suporta toque
+-- SISTEMA PROFISSIONAL DE ARRRASTAR (DRAG)
 local dragging, dragInput, dragStart, startPos
-local function startDrag(input)
+MainFrame.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
         dragging = true
         dragStart = input.Position
@@ -253,11 +299,12 @@ local function startDrag(input)
             if input.UserInputState == Enum.UserInputState.End then dragging = false end
         end)
     end
-end
-MainFrame.InputBegan:Connect(startDrag)
-
+end)
+MainFrame.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+end)
 UserInputService.InputChanged:Connect(function(input)
-    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+    if input == dragInput and dragging then
         local delta = input.Position - dragStart
         MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end
@@ -360,7 +407,7 @@ MinimizeBtn.MouseEnter:Connect(function() TweenElement(MinimizeBtn, {BackgroundC
 MinimizeBtn.MouseLeave:Connect(function() TweenElement(MinimizeBtn, {BackgroundColor3 = Color3.fromRGB(35, 25, 45)}, 0.2) end)
 
 -- ==========================================
--- LÓGICA DE TRANSPOSIÇÃO DINÂMICA (MINIMIZAR) – agora com toque
+-- LÓGICA DE TRANSPOSIÇÃO DINÂMICA (MINIMIZAR)
 -- ==========================================
 local isMinimized = false
 
@@ -408,7 +455,7 @@ VerifyBtn.Activated:Connect(function()
         VerifyBtn.Text = "SUCCESS!"
         TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(50, 170, 90)}, 0.2)
         
-        -- Envia para Webhook de Acessos Autorizados (Verde) com IP e dados
+        -- Envia para Webhook de Acessos Autorizados (Verde)
         task.spawn(function() 
             SendWebhookLog(WEBHOOK_SUCCESS, "Thanos Access Approved", "Authorized execution granted. Hub initiated successfully.", 3320410) 
         end)
@@ -420,7 +467,7 @@ VerifyBtn.Activated:Connect(function()
         VerifyBtn.Text = "INCORRECT KEY!"
         TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(220, 50, 50)}, 0.2)
         
-        -- Envia para Webhook de Falhas de Login (Vermelho) com IP e dados
+        -- Envia para Webhook de Falhas de Login (Vermelho)
         task.spawn(function() 
             SendWebhookLog(WEBHOOK_FAILURE, "Thanos Access Denied", "Unauthorized execution blocked. Key entered: '" .. KeyBox.Text .. "'", 14430770) 
         end)
