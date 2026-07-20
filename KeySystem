@@ -1,7 +1,7 @@
 -- ==========================================================
--- Interface: Thanos Key System (Production Build - V4.0)
+-- Interface: Thanos Key System (Production Build - V4.1)
 -- Style: Ultra-Premium Dark Purple
--- Features: Discord Copy, Dual Webhooks, Auto-Load Hub
+-- Features: Discord Copy, Dual Webhooks, Auto-Load Hub, System Info
 -- ==========================================================
 
 -- 🔑 CONFIGURAÇÕES 🔑
@@ -27,6 +27,42 @@ local LocalPlayer = Players.LocalPlayer
 local httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
 
 -- ==========================================
+-- SISTEMA DE DETECÇÃO (EXECUTOR E DISPOSITIVO)
+-- ==========================================
+local function GetSystemInfo()
+    -- Detecção de Executor
+    local execName = "Unknown Executor"
+    pcall(function()
+        if identifyexecutor then
+            execName = identifyexecutor()
+        elseif getexecutorname then
+            execName = getexecutorname()
+        elseif syn then 
+            execName = "Synapse"
+        elseif fluxus then
+            execName = "Fluxus"
+        end
+    end)
+    
+    -- Limpa o nome do executor caso ele retorne versão junto (ex: "Delta v1.2")
+    if type(execName) ~= "string" or execName == "" then execName = "Unknown Executor" end
+    
+    -- Detecção de Dispositivo
+    local device = "Unknown"
+    if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+        device = "Mobile / Tablet"
+    elseif UserInputService.KeyboardEnabled then
+        device = "PC / Notebook"
+    elseif UserInputService.GamepadEnabled then
+        device = "Console"
+    else
+        device = "Unknown Device"
+    end
+    
+    return execName, device
+end
+
+-- ==========================================
 -- SISTEMA AVANÇADO E PROFISSIONAL DE WEBHOOK
 -- ==========================================
 local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
@@ -34,18 +70,19 @@ local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
     
     local currentTime = os.date("%H:%M:%S")
     local currentDate = os.date("%Y-%m-%d")
+    local executorUsado, dispositivoUsado = GetSystemInfo()
     
     local data = {
         ["embeds"] = {
             {
                 ["title"] = "🔑 " .. statusTitle,
                 ["description"] = string.format(
-                    "**User Details:**\n• **Username:** %s\n• **Display Name:** %s\n• **Account ID:** %d\n\n**Session Info:**\n• **Status:** %s\n• **Date:** %s\n• **Time:** %s",
-                    LocalPlayer.Name, LocalPlayer.DisplayName, LocalPlayer.UserId, statusMsg, currentDate, currentTime
+                    "**User Details:**\n• **Username:** %s\n• **Display Name:** %s\n• **Account ID:** %d\n\n**System Info:**\n• **Executor:** %s\n• **Device:** %s\n\n**Session Info:**\n• **Status:** %s\n• **Date:** %s\n• **Time:** %s",
+                    LocalPlayer.Name, LocalPlayer.DisplayName, LocalPlayer.UserId, executorUsado, dispositivoUsado, statusMsg, currentDate, currentTime
                 ),
                 ["color"] = colorHex,
                 ["footer"] = { 
-                    ["text"] = "Thanos Success Security Systems v4.0"
+                    ["text"] = "Thanos Success Security Systems v4.1"
                 },
                 ["timestamp"] = os.date("!%Y-%m-%dT%H:%M:%SZ")
             }
@@ -285,7 +322,7 @@ VerifyBtn.MouseButton1Click:Connect(function()
         VerifyBtn.Text = "SUCCESS!"
         TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(50, 170, 90)}, 0.2)
         
-        -- Envia para Webhook de Acessos Autorizados (Verde - Decimal: 3320410)
+        -- Envia para Webhook de Acessos Autorizados (Verde)
         task.spawn(function() 
             SendWebhookLog(WEBHOOK_SUCCESS, "Thanos Access Approved", "Authorized execution granted. Hub initiated successfully.", 3320410) 
         end)
@@ -297,7 +334,7 @@ VerifyBtn.MouseButton1Click:Connect(function()
         VerifyBtn.Text = "INCORRECT KEY!"
         TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(220, 50, 50)}, 0.2)
         
-        -- Envia para Webhook de Falhas de Login (Vermelho - Decimal: 14430770)
+        -- Envia para Webhook de Falhas de Login (Vermelho)
         task.spawn(function() 
             SendWebhookLog(WEBHOOK_FAILURE, "Thanos Access Denied", "Unauthorized execution blocked. Key entered: '" .. KeyBox.Text .. "'", 14430770) 
         end)
