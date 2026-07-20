@@ -5,7 +5,7 @@
 -- ==========================================================
 
 -- 🔑 CONFIGURAÇÕES 🔑
-local CORRECT_KEY = "pietro321" 
+local CORRECT_KEY = "pinto321" 
 local DISCORD_LINK = "https://discord.gg/ea3hfYwA9q"
 
 -- WEBHOOKS SEPARADAS
