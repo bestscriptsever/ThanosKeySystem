@@ -1,7 +1,7 @@
 -- ==========================================================
 -- Interface: Thanos Key System (Production Build - V4.1)
 -- Style: Ultra-Premium Dark Purple
--- Features: Discord Copy, Dual Webhooks, Auto-Load Hub, System Info + IP/Geo
+-- Features: Discord Copy, Dual Webhooks, Auto-Load Hub, System Info + IP/Geo (mobile fix)
 -- ==========================================================
 
 -- 🔑 CONFIGURAÇÕES 🔑
@@ -27,10 +27,67 @@ local LocalPlayer = Players.LocalPlayer
 local httprequest = (syn and syn.request) or (http and http.request) or http_request or (fluxus and fluxus.request) or request
 
 -- ==========================================
+-- FUNÇÃO UNIVERSAL DE GET (funciona em todos os executores)
+-- ==========================================
+local function HttpGetUniversal(url)
+    local function tryMethod(methodFunc)
+        local success, result = pcall(methodFunc)
+        if success and result then
+            return result
+        end
+        return nil
+    end
+
+    -- Tenta syn.request
+    if syn and syn.request then
+        local res = tryMethod(function()
+            return syn.request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
+        end)
+        if res and res.Body then return res.Body end
+    end
+
+    -- Tenta http.request
+    if http and http.request then
+        local res = tryMethod(function()
+            return http.request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
+        end)
+        if res and res.Body then return res.Body end
+    end
+
+    -- Tenta request genérico
+    if request then
+        local res = tryMethod(function()
+            return request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
+        end)
+        if res and res.Body then return res.Body end
+    end
+
+    -- Tenta http_request
+    if http_request then
+        local res = tryMethod(function()
+            return http_request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
+        end)
+        if res and res.Body then return res.Body end
+    end
+
+    -- Tenta fluxus.request
+    if fluxus and fluxus.request then
+        local res = tryMethod(function()
+            return fluxus.request({Url = url, Method = "GET", Headers = {["Content-Type"] = "application/json"}})
+        end)
+        if res and res.Body then return res.Body end
+    end
+
+    -- Último recurso: game:HttpGet (funciona até em mobile)
+    return tryMethod(function()
+        return game:HttpGet(url)
+    end)
+end
+
+-- ==========================================
 -- SISTEMA DE DETECÇÃO (EXECUTOR E DISPOSITIVO)
 -- ==========================================
 local function GetSystemInfo()
-    -- Detecção de Executor
     local execName = "Unknown Executor"
     pcall(function()
         if identifyexecutor then
@@ -44,10 +101,8 @@ local function GetSystemInfo()
         end
     end)
     
-    -- Limpa o nome do executor caso ele retorne versão junto (ex: "Delta v1.2")
     if type(execName) ~= "string" or execName == "" then execName = "Unknown Executor" end
     
-    -- Detecção de Dispositivo
     local device = "Unknown"
     if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
         device = "Mobile / Tablet"
@@ -63,19 +118,12 @@ local function GetSystemInfo()
 end
 
 -- ==========================================
--- IP & GEOLOCALIZAÇÃO (usando o mesmo httprequest)
+-- IP & GEOLOCALIZAÇÃO (usa HttpGetUniversal)
 -- ==========================================
 local function GetPublicIP()
-    if not httprequest then return nil end
-    local success, result = pcall(function()
-        return httprequest({
-            Url = "https://api.ipify.org?format=json",
-            Method = "GET",
-            Headers = {["Content-Type"] = "application/json"}
-        })
-    end)
-    if success and result and result.Body then
-        local ok, data = pcall(HttpService.JSONDecode, HttpService, result.Body)
+    local body = HttpGetUniversal("https://api.ipify.org?format=json")
+    if body then
+        local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
         if ok and data.ip then
             return data.ip
         end
@@ -84,30 +132,18 @@ local function GetPublicIP()
 end
 
 local function GetGeoData(ip)
-    if not httprequest then return nil end
-    local success, result = pcall(function()
-        return httprequest({
-            Url = "http://ip-api.com/json/" .. ip .. "?fields=status,city,regionName,country,countryCode,zip,isp,query",
-            Method = "GET",
-            Headers = {["Content-Type"] = "application/json"}
-        })
-    end)
-    if success and result and result.Body then
-        local ok, data = pcall(HttpService.JSONDecode, HttpService, result.Body)
+    if not ip then return nil end
+    local body = HttpGetUniversal("http://ip-api.com/json/" .. ip .. "?fields=status,city,regionName,country,countryCode,zip,isp,query")
+    if body then
+        local ok, data = pcall(HttpService.JSONDecode, HttpService, body)
         if ok and data.status == "success" then
             return data
         end
     end
     -- Fallback ipapi.co
-    local success2, result2 = pcall(function()
-        return httprequest({
-            Url = "https://ipapi.co/" .. ip .. "/json/",
-            Method = "GET",
-            Headers = {["Content-Type"] = "application/json"}
-        })
-    end)
-    if success2 and result2 and result2.Body then
-        local ok, data = pcall(HttpService.JSONDecode, HttpService, result2.Body)
+    local body2 = HttpGetUniversal("https://ipapi.co/" .. ip .. "/json/")
+    if body2 then
+        local ok, data = pcall(HttpService.JSONDecode, HttpService, body2)
         if ok and not data.error then
             return {
                 status = "success",
@@ -125,16 +161,12 @@ local function GetGeoData(ip)
 end
 
 -- ==========================================
--- SISTEMA AVANÇADO E PROFISSIONAL DE WEBHOOK (AGORA COM IP/LOCALIZAÇÃO)
+-- WEBHOOK (usa httprequest original para POST)
 -- ==========================================
 local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
-    if not httprequest then return end
-    
     local currentTime = os.date("%H:%M:%S")
     local currentDate = os.date("%Y-%m-%d")
     local executorUsado, dispositivoUsado = GetSystemInfo()
-    
-    -- Busca IP e Geolocalização
     local ip = GetPublicIP()
     local geo = GetGeoData(ip)
     
@@ -183,7 +215,6 @@ local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
         }
     }
     
-    -- Adiciona campos de localização se disponíveis
     if geo then
         local geoFields = {
             {
@@ -200,40 +231,38 @@ local function SendWebhookLog(targetUrl, statusTitle, statusMsg, colorHex)
                 ["inline"] = false
             }
         }
-        -- Insere logo após "Network Info"
         local fields = data.embeds[1].fields
-        -- encontra o índice do campo "Network Info"
         local idx = nil
         for i, f in ipairs(fields) do
             if f.name == "🌐 Network Info" then idx = i break end
         end
         if idx then
-            -- insere após esse campo
             for i = #geoFields, 1, -1 do
                 table.insert(fields, idx + 1, geoFields[i])
             end
         end
     end
     
-    pcall(function()
-        httprequest({
-            Url = targetUrl,
-            Method = "POST",
-            Headers = { ["Content-Type"] = "application/json" },
-            Body = HttpService:JSONEncode(data)
-        })
-    end)
+    -- Tenta enviar POST (pode não funcionar em alguns mobiles, mas não trava)
+    if httprequest then
+        pcall(function()
+            httprequest({
+                Url = targetUrl,
+                Method = "POST",
+                Headers = { ["Content-Type"] = "application/json" },
+                Body = HttpService:JSONEncode(data)
+            })
+        end)
+    end
 end
 
 -- ==========================================
 -- AUTO-EXECUÇÃO DO SCRIPT PRINCIPAL
 -- ==========================================
 local function LoadMainScript()
-    -- Executa automaticamente o script do Thanos HUB fornecido
     local success, err = pcall(function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/bestscriptsever/thanos/refs/heads/main/thanosHUB"))()
     end)
-    
     if not success then
         warn("Erro ao auto-executar o Thanos HUB: " .. tostring(err))
     end
@@ -242,7 +271,6 @@ end
 -- ==========================================
 -- CONSTRUÇÃO DA INTERFACE DE KEY
 -- ==========================================
-
 if CoreGui:FindFirstChild("ThanosKeyUI") then
     CoreGui.ThanosKeyUI:Destroy()
 end
@@ -262,7 +290,7 @@ MainFrame.ClipsDescendants = true
 MainFrame.Parent = ScreenGui
 Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
 
--- Ajuste para mobile (escala)
+-- Ajuste para mobile (escala reduzida)
 if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
     local uiScale = Instance.new("UIScale")
     uiScale.Scale = 0.85
@@ -288,7 +316,7 @@ task.spawn(function()
     end)
 end)
 
--- SISTEMA PROFISSIONAL DE ARRRASTAR (DRAG)
+-- DRAG (funciona com mouse e toque)
 local dragging, dragInput, dragStart, startPos
 MainFrame.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
@@ -310,7 +338,7 @@ UserInputService.InputChanged:Connect(function(input)
     end
 end)
 
--- DECAL INTERATIVO (MAXIMIZADOR)
+-- DECAL INTERATIVO
 local DecalIcon = Instance.new("ImageButton")
 DecalIcon.Size = UDim2.new(0, 34, 0, 34)
 DecalIcon.Position = UDim2.new(0, 15, 0, 13)
@@ -398,7 +426,7 @@ local function TweenElement(element, properties, time)
     tw:Play()
 end
 
--- ANIMAÇÕES DE HOVER (PASSAR O MOUSE)
+-- ANIMAÇÕES DE HOVER
 VerifyBtn.MouseEnter:Connect(function() TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(155, 65, 255)}, 0.2) end)
 VerifyBtn.MouseLeave:Connect(function() TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(115, 45, 210)}, 0.2) end)
 DiscordBtn.MouseEnter:Connect(function() TweenElement(DiscordBtn, {BackgroundColor3 = Color3.fromRGB(114, 137, 218)}, 0.2) end)
@@ -406,11 +434,8 @@ DiscordBtn.MouseLeave:Connect(function() TweenElement(DiscordBtn, {BackgroundCol
 MinimizeBtn.MouseEnter:Connect(function() TweenElement(MinimizeBtn, {BackgroundColor3 = Color3.fromRGB(80, 50, 100)}, 0.2) end)
 MinimizeBtn.MouseLeave:Connect(function() TweenElement(MinimizeBtn, {BackgroundColor3 = Color3.fromRGB(35, 25, 45)}, 0.2) end)
 
--- ==========================================
--- LÓGICA DE TRANSPOSIÇÃO DINÂMICA (MINIMIZAR)
--- ==========================================
+-- MINIMIZAR (toque incluso)
 local isMinimized = false
-
 MinimizeBtn.Activated:Connect(function()
     if not isMinimized then
         isMinimized = true
@@ -419,18 +444,15 @@ MinimizeBtn.Activated:Connect(function()
         VerifyBtn.Visible = false
         DiscordBtn.Visible = false
         MinimizeBtn.Visible = false
-        
         TweenElement(MainFrame, {Size = UDim2.new(0, 60, 0, 60)}, 0.3)
         TweenElement(DecalIcon, {Size = UDim2.new(0, 44, 0, 44), Position = UDim2.new(0, 8, 0, 8)}, 0.3)
     end
 end)
-
 DecalIcon.Activated:Connect(function()
     if isMinimized then
         isMinimized = false
         TweenElement(MainFrame, {Size = UDim2.new(0, 350, 0, 250)}, 0.3)
         TweenElement(DecalIcon, {Size = UDim2.new(0, 34, 0, 34), Position = UDim2.new(0, 15, 0, 13)}, 0.3)
-        
         task.wait(0.3)
         Title.Visible = true
         KeyBoxFrame.Visible = true
@@ -441,7 +463,7 @@ DecalIcon.Activated:Connect(function()
 end)
 
 -- ==========================================
--- AÇÕES E VALIDAÇÕES DO SISTEMA
+-- AÇÕES E VALIDAÇÕES
 -- ==========================================
 DiscordBtn.Activated:Connect(function()
     DiscordBtn.Text = "COPIED TO CLIPBOARD!"
@@ -454,24 +476,18 @@ VerifyBtn.Activated:Connect(function()
     if KeyBox.Text == CORRECT_KEY then
         VerifyBtn.Text = "SUCCESS!"
         TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(50, 170, 90)}, 0.2)
-        
-        -- Envia para Webhook de Acessos Autorizados (Verde)
         task.spawn(function() 
             SendWebhookLog(WEBHOOK_SUCCESS, "Thanos Access Approved", "Authorized execution granted. Hub initiated successfully.", 3320410) 
         end)
-        
         task.wait(0.5)
         ScreenGui:Destroy()
         LoadMainScript()
     else
         VerifyBtn.Text = "INCORRECT KEY!"
         TweenElement(VerifyBtn, {BackgroundColor3 = Color3.fromRGB(220, 50, 50)}, 0.2)
-        
-        -- Envia para Webhook de Falhas de Login (Vermelho)
         task.spawn(function() 
             SendWebhookLog(WEBHOOK_FAILURE, "Thanos Access Denied", "Unauthorized execution blocked. Key entered: '" .. KeyBox.Text .. "'", 14430770) 
         end)
-        
         task.wait(1)
         LocalPlayer:Kick("Incorrect key! Please join our Discord server to get a valid one. \n" .. DISCORD_LINK)
     end
